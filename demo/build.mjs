@@ -26,8 +26,17 @@ const worker = `
       } catch (e) { return postMessage({ error: e.message }); }
     }
     if (d.fill) {
+      // What has grown so far, a few times a second: only if it takes long enough to be worth showing.
+      let told = performance.now() + 100, fresh = true, bodies = [];
+      const grown = f => {
+        if (!f) { fresh = true; bodies = []; return; }
+        const line = r => 'M' + r.map(p => p.map(v => v.toFixed(1)).join(' ')).join('L') + 'z';
+        bodies.push(f.pieces ? f : { body: line(f.body) + (f.hole ? line(f.hole) : ''), marks: f.marks?.map(list => list.map(line).join('')) });
+        if (performance.now() - told < 150) return;
+        postMessage({ n: d.n, grown: bodies, fresh }); told = performance.now(); fresh = false; bodies = [];
+      };
       const t = performance.now(), { rings, seed, size, least = 0.6, composed, symmetry, bloom, arms, border, holes, axis } = d.fill;
-      try { const { pieces, plan, frame } = scrollwork(rings, { composed, symmetry, bloom, arms, border, ...(holes && { holes }), ...(axis && { axis }), seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, frame, bloom: plan.bloom, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...plan.rings.flat().map(p => p[k]))), rings: plan.rings, ms: performance.now() - t }); }
+      try { const { pieces, plan, frame } = scrollwork(rings, { ...(d.show && { grown }), composed, symmetry, bloom, arms, border, ...(holes && { holes }), ...(axis && { axis }), seed, size, detail: Math.max(size / 42, least), ink: 'var(--ink)', paper: 'var(--paper)' }); return postMessage({ n: d.n, frame, bloom: plan.bloom, pieces, unit: plan.size / 2500, from: [0, 1].map(k => Math.min(...plan.rings.flat().map(p => p[k]))), rings: plan.rings, ms: performance.now() - t }); }
       catch (e) { return postMessage({ n: d.n, error: e.message }); }
     }
     if (d.start) {

@@ -46,6 +46,10 @@
 // innerBox: [x, y, width], where it goes (left out, an SVG goes where there is most room, and rings stay where they are).
 // halo: how much bare ground is left round it. corners: 'round', or 'sharp' for a line round it with corners like its own (and the shape's border too);
 // unround: how round the shape's own corners are, in its own units, for that line to have them sharp all the same.
+// grown: a function to call as it grows, for showing it before it is done: with { body, hole, marks }, the outline of a form that has just been given its
+// place, of the hole it winds round, if it does, and for a large scroll its leaves in the rough (two lists of outlines, to be filled with ink one
+// after the other); or with null, to begin again, as when a shape turns out to be uneven and every form is moved to where its own side has
+// it: those that stay come engraved, as { pieces, from, unit }, SVG to be moved to from and drawn unit times as large.
 // routes: every form's line, parents before children, for a plotter, a laser or a CNC spindle.
 
 import { motif, MOTIF_NAMES as SPRUNG } from './scroll-motifs.mjs';
@@ -405,6 +409,16 @@ const scrollOf = (first, rate) => {
   return { path, first, rate, ...own, tail, foot, ux: (on[0] - foot[0]) / d, uy: (on[1] - foot[1]) / d, order, points: Float64Array.from(order.flat()), clash: 0 };
 };
 
+// A scroll of each length of tail with its leaves in the rough, for showing where one stands before it is engraved.
+const ROUGH = [];
+const rough = first => {
+  if (ROUGH[first]) return ROUGH[first];
+  const { centre, ink, tips } = engraveScroll({ pos: (t, h) => [h * cos(t * DEG), h * sin(t * DEG)], detail: 1, tail: FEET[first], first, leaves: share(first, FEWEST[first], random(1)) }), left = [], right = [];
+  centre.forEach(([x, y, full], i, c) => { const h = full * min(1, i / 60), a = c[max(0, i - 1)], b = c[min(c.length - 1, i + 1)], d = hypot(b[0] - a[0], b[1] - a[1]), nx = (-(b[1] - a[1]) / d) * h, ny = ((b[0] - a[0]) / d) * h; left.push([x + nx, y + ny]); right.push([x - nx, y - ny]); });
+  const few = p => thinned([...p, p[0]], 0.004);
+  return (ROUGH[first] = [[[...left, ...right.reverse()], ...ink].map(p => few(signedArea(p) < 0 ? p.slice().reverse() : p)), tips.map(few)]);
+};
+
 // Puts a scroll's own page on the shape's: its foot at (x, y) running along (ux, uy), r its circle, dir which way it turns.
 function poseOf(kind, x, y, ux, uy, r, dir) {
   const vy = kind.uy * dir, c = (kind.ux * ux + vy * uy) * r, s = (kind.ux * uy - vy * ux) * r;
@@ -482,6 +496,7 @@ export function scrollwork(input, options = {}) {
   if (turns) { const take = ground.take; ground.take = (pts, ...rest) => { take(pts, ...rest); for (const spin of spins) take(pts.map(spin), ...rest); }; }
   const least = max(size * style.least, detail * 13); // the smallest scroll whose cuts are still wider than the detail
   const forms = [...(kept ?? [])], reach = size * 0.3;
+  const grew = options.grown ? f => options.grown({ body: thinned(f.body, size * 0.004), hole: f.eye && (f.open ?? f.eye.ring), marks: f.kind === 'scroll' && f.r > size * 0.45 && !f.eye && !cutAmerican ? rough(f.first).map(list => list.map(p => p.map(f.place))) : null, axial: f.axial }) : () => {};
 
   // The backs forms can spring from: points along a line, the way it runs, and which way what springs there turns.
   // parent null is the border, met either way.
@@ -707,7 +722,7 @@ export function scrollwork(input, options = {}) {
     };
     if (mirror && form.body.some(p => p[0] < 0) || !alone(form)) return null;
     swap(b.best.at);
-    forms.push(form);
+    forms.push(form); grew(form);
     ground.take(thinned(form.outline, size * 0.004), reach);
     if (n) ground.take([...stem, line[0], foot, ...sliver.slice().reverse()], reach, ground.step * 0.5);
     // A leaf can spring in the crook of the tail too, off the stem's hollow side.
@@ -755,7 +770,7 @@ export function scrollwork(input, options = {}) {
   // A form that stands by itself, round a hole or a point. Things spring from its rim, either way round.
   const stand = (form, rim, around) => {
     if (form.body.some(p => (form.axial ? ground.free ?? ground.at : ground.at)(...p) < gap) || !(form.axial && mirror) && !alone(form)) return false;
-    forms.push(form);
+    forms.push(form); grew(form);
     ground.take(thinned(form.body, size * 0.004), reach);
     addBack(form, rim, -around, gap * 1.05); addBack(form, rim.slice().reverse(), around, gap * 1.05);
     return true;
@@ -1026,7 +1041,7 @@ export function scrollwork(input, options = {}) {
   // Kept on the axis: the body as ground taken, and its sides as backs for others.
   function onIt({ name, c, r, body, lines, marks, foot, rim = body }) {
     const form = { id: forms.length, kind: 'motif', name, parent: null, r, dir: 0, at: c, alone: true, axial: true, outline: body, body, lines, foot, marks };
-    forms.push(form); ground.take(thinned(body, size * 0.004), reach);
+    forms.push(form); grew(form); ground.take(thinned(body, size * 0.004), reach);
     addBack(form, rim, -1, gap * 1.05); addBack(form, rim.slice().reverse(), 1, gap * 1.05);
   }
   function standing(y, tall, before, n = tall > size * 0.45 ? 9 : 7, x0 = 0) {
@@ -1050,7 +1065,7 @@ export function scrollwork(input, options = {}) {
         if (!fits) continue;
         const form = made(name, c, tall, fits), arc = Array.from({ length: 40 }, (_, i) => { const a = up + lerp(-1.45, 1.45, i / 39); return [c[0] + cos(a) * tall, c[1] + sin(a) * tall]; });
         if (form.body.some(p => ground.at(...p) < gap * 0.5) || !alone(form)) continue;
-        forms.push(form); ground.take(thinned(form.body, size * 0.004), reach);
+        forms.push(form); grew(form); ground.take(thinned(form.body, size * 0.004), reach);
         addBack(form, arc, -1, gap * 1.05, 0.05, 1); addBack(form, arc.slice().reverse(), 1, gap * 1.05, 0.05, 1);
         left--; turn++;
       }
@@ -1131,7 +1146,7 @@ export function scrollwork(input, options = {}) {
     const form = { id: forms.length, kind: 'motif', name: kind.name, seed: kind.seed, parent: b.parent, r: now.r, dir: b.dir, at: middle, put, outline: body, body, lines: [kind.line.map(put)], foot: [b.x, b.y, b.ux, b.uy] };
     if (!alone(form)) continue;
     used[kind.name] = (used[kind.name] ?? 0) + 1;
-    forms.push(form);
+    forms.push(form); grew(form);
     ground.take(thinned(body, size * 0.004), reach);
     // Leaves spring from a tendril too, into its hollow and off its back.
     if (kind.name === 'curl' || kind.name === 'comma') {
@@ -1257,7 +1272,7 @@ export function scrollwork(input, options = {}) {
     const form = leaf(b);
     b.fan = null; // done with: large fills have hundreds of thousands
     if (!form || !alone(form)) continue;
-    forms.push(form);
+    forms.push(form); grew(form);
     ground.take(thinned(form.outline, size * 0.004), reach);
     hope(b);
     // A smaller leaf can spring from this one, on either side.
@@ -1412,8 +1427,11 @@ function composed(input, options) {
     const flat = Float64Array.from(pins.flat());
     ease = (x, y) => { let a = 0, b = 0, w = 0; for (let i = 0; i < flat.length; i += 4) { const p = flat[i], q = flat[i + 1], u = flat[i + 2], v = flat[i + 3]; const k = 1 / ((p - x) * (p - x) + (q - y) * (q - y) + soft), h = k * k; a += u * h; b += v * h; w += h; } return [x + a / w, y + b / w]; };
   }
-  const out = scrollwork(even, { ...options, plan: { ...(spun ? { turns: spun.turns } : { mirror: true }), bloom, arms } }), { size, box: from } = out.plan, unit = size / 2500, full = rings.flat(), least = k => full.reduce((a, p) => min(a, p[k]), Infinity), most = k => full.reduce((a, p) => max(a, p[k]), -Infinity);
-  const box = { x0: least(0), y0: least(1), x1: most(0), y1: most(1) }, back = way => ([x, y]) => { const [u, v] = ease(...way.at(x, y)); return [c[0] + ma * u + mb * v, c[1] + mc * u + md * v]; };
+  const laying = way => ([x, y]) => { const [u, v] = ease(...way.at(x, y)); return [c[0] + ma * u + mb * v, c[1] + mc * u + md * v]; };
+  // Each form that stands on one side stands on every other.
+  const grown = options.grown && (f => { for (const way of f.axial ? ways.slice(0, 1) : ways) { const put = laying(way); options.grown({ ...f, body: f.body.map(put), hole: f.hole?.map(put), marks: f.marks?.map(list => list.map(p => p.map(put))) }); } });
+  const out = scrollwork(even, { ...options, grown, plan: { ...(spun ? { turns: spun.turns } : { mirror: true }), bloom, arms } }), { size, box: from } = out.plan, unit = size / 2500, full = rings.flat(), least = k => full.reduce((a, p) => min(a, p[k]), Infinity), most = k => full.reduce((a, p) => max(a, p[k]), -Infinity);
+  const box = { x0: least(0), y0: least(1), x1: most(0), y1: most(1) }, back = laying;
   // A path in the half's own units, put where it goes in the whole.
   const laid = (piece, put) => piece.replace(/ d="([^"]*)"/g, (_, d) => ` d="${d.split('z').filter(Boolean).map(ring => {
     const n = ring.match(/-?\d+/g).map(Number), pts = []; let x = 0, y = 0;
@@ -1466,13 +1484,14 @@ function composed(input, options) {
     else {
       for (const [k, by, lean] of tries) { const all = sides.map(way => one(way, k, by, lean)); if (all.every(g => g && fits(g)) && apart(all)) { done = all; break; } }
       // Too crooked for what is the same on every side: then each part is drawn as suits it, or, where it was asked for, each side is as large as it can be.
-      if (!done && (!f.parent || f.arm) && symmetry === 'any' && !given && !arms) return composed(input, { ...options, loose: true });
+      if (!done && (!f.parent || f.arm) && symmetry === 'any' && !given && !arms) { options.grown?.(null); return composed(input, { ...options, loose: true }); }
       if (!done && !f.parent) { done = []; for (const way of sides) { let had = null; for (const [k, by, lean] of tries) { const g = one(way, k, by, lean); if (!g) break; if (fits(g) && apart([...done.filter(Boolean), g])) { had = g; break; } } done.push(had); } }
     }
     both.set(f, done ?? []);
     for (const g of done ?? []) if (g) { g.id = forms.push(g) - 1; pieces.push(laid(out.pieces[i], puts.get(g).put).replace(/(id="|url\(#)([\w-]+)/g, `$1$2-${g.id}`)); }
   }
   if (crooked) {
+    if (options.grown) { options.grown(null); options.grown({ pieces, from: [box.x0, box.y0], unit }); }
     const more = scrollwork(rings, { ...options, composed: false, plan: undefined, kept: forms, region: [box.x0, box.y0, box.x1, box.y1], size, detail: out.plan.detail, cache: {}, ...(forms.some(f => f.eye) ? { holes: 'plain' } : {}) }), drawn = new Map(forms.map((f, i) => [f, pieces[i]]));
     forms = more.forms; pieces = forms.map((f, i) => (i < more.had ? drawn.get(f) : more.pieces[i - more.had])); ({ frame } = more); lace = more.plan.lace;
     forms.forEach((f, i) => { f.id = i; });

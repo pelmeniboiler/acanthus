@@ -163,3 +163,14 @@ test('no spiral is bent out of its curve to fit: something else is done', () => 
   const one = forced.forms.find(f => f.lead && f.pure); one.line = one.line.map(([x, y]) => [x * 1.06, y]);
   assert.ok(review(forced).faults.bent, 'and the review sees one that is');
 });
+
+test('it can be watched as it grows: every form is told of, where it stands, and nothing is drawn otherwise for it', () => {
+  for (const [name, rings, options] of [['even', [EVEN], {}], ['by hand', [heart(12, 0.35)], {}], ['vine', [heart()], { border: 'vine' }], ['holed', [heart(), round(500, 480, 60)], {}], ['as it comes', [PANEL], { composed: false }]]) {
+    let told = [], times = 0, settled = 0;
+    const o = { composed: true, seed: 3, ...options }, out = scrollwork(rings, { ...o, grown: f => { times++; if (!f) { told = []; settled = 0; } else if (f.pieces) settled = f.pieces.length; else told.push(f); } });
+    assert.equal(out.svg, scrollwork(rings, o).svg, name);
+    assert.ok(times > 20 && told.length + settled >= out.forms.length, `${name}: ${told.length + settled} of ${out.forms.length}`);
+    const at = told.map(f => f.body[0]);
+    for (const f of out.forms.slice(settled)) assert.ok(at.some(([x, y]) => Math.hypot(x - f.body[0][0], y - f.body[0][1]) < out.plan.size * 0.01), `${name}: a ${f.kind} was not told of`);
+  }
+});

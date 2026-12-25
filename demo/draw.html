@@ -13,6 +13,8 @@ html, body { height: 100%; margin: 0; overflow: hidden; background: var(--ink); 
 body { display: flex; flex-direction: column; }
 #sheet { flex: 1; min-height: 0; width: 100%; display: block; touch-action: none; user-select: none; -webkit-user-select: none; cursor: var(--cur-crosshair, crosshair); }
 #lines path { fill: none; stroke: var(--paper); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.grown { fill: var(--paper); fill-rule: evenodd; }
+.cut { fill: var(--ink); }
 #lines path.open { stroke-dasharray: 6 5; }
 #lines rect { fill: var(--ink); stroke: var(--paper); stroke-width: 2; }
 #lines rect.grip { cursor: var(--cur-grab, grab); }
@@ -137,17 +139,30 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
     const c = wanted && crew.find(c => !c.busy);
     if (!c) return;
     wanted = false; c.busy = true;
-    c.w.postMessage({ n: ++asked, fill: request() });
+    c.w.postMessage({ n: ++asked, fill: request(), show: !down });
   };
   const fill = () => {
     draw();
     if (!shapes.length) { shown = ++asked; wanted = false; scroll.innerHTML = ''; document.body.removeAttribute('aria-busy'); told.textContent = HOW; return; }
     document.body.setAttribute('aria-busy', 'true'); wanted = true; send();
   };
+  let growing = 0;
   for (const c of crew) {
     c.w.onmessage = ({ data: m }) => {
+      if (m.grown) { // on the way: where each form stands, before it is engraved. The last one drawn stays until there is something of the next.
+        if (m.n !== asked || wanted || down) return;
+        if (m.fresh || growing !== m.n) scroll.textContent = '';
+        growing = m.n;
+        const draw = (name, d) => { const e = document.createElementNS('http://www.w3.org/2000/svg', 'path'); e.setAttribute('class', name); e.setAttribute('d', d); scroll.append(e); };
+        for (const f of m.grown) {
+          if (f.pieces) { const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('transform', `translate(${f.from}) scale(${f.unit})`); g.innerHTML = f.pieces.join(''); scroll.append(g); continue; }
+          draw('grown', f.body); for (const d of f.marks ?? []) draw('cut', d);
+        }
+        told.textContent = 'Growing…';
+        return;
+      }
       c.busy = false;
-      if (m.n > shown) {
+      if (m.n > shown && !(growing > m.n)) { // nor one from before what is growing now
         shown = m.n;
         scroll.innerHTML = m.error ? '' : `<g transform="translate(${m.from}) scale(${m.unit})">${m.frame}${m.pieces.join('')}</g>`;
         // Where shapes cross, the line runs round what is left of them.
