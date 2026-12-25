@@ -110,9 +110,20 @@ const seeded = seed => () => { seed = (seed * 48271) % 2147483647; return seed /
 // One motif, grown from its seed: about 2.2 across, its foot at 0, 0. order is its edge in an order that finds a clash
 // soon (far points first, then those between), each with its distance from the foot.
 export function motif(name, seed, fine = 0) {
-  const span = m => { const b = m.outline.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [9, 9, -9, -9]); return 2.2 / max(b[2] - b[0], b[3] - b[1]); };
-  const k = span(MOTIFS[name](seeded(seed), 0)), m = MOTIFS[name](seeded(seed), fine / k), to = p => p.map(([x, y]) => [x * k, y * k]);
-  const outline = even(to(m.outline), name === 'berries' ? 0.02 : 0.03, 0.02), order = [];
+  const { m, to } = sized(name, seed, fine), outline = even(to(m.outline), name === 'berries' ? 0.02 : 0.03, 0.02), order = [];
   for (let gap = 64; gap >= 1; gap /= 2) outline.forEach((p, i) => { if (i % gap === 0 && (gap === 64 || i % (gap * 2))) order.push([...p, hypot(...p)]); });
   return { name, seed, foot: [0, 0], ux: 1, uy: 0, outline, cuts: m.cuts.map(to), lights: m.lights.map(to), line: to(m.line), order, points: Float64Array.from(order.flat()) };
+}
+// Only what is cut in it, for drawing one that has its place.
+export function engraveMotif(name, seed, fine) { const { m, to } = sized(name, seed, fine); return { cuts: m.cuts.map(to), lights: m.lights.map(to) }; }
+const spans = new Map();
+function sized(name, seed, fine) {
+  const key = `${name} ${seed}`;
+  let k = spans.get(key);
+  if (!k) {
+    const b = MOTIFS[name](seeded(seed), 0).outline.reduce(([a, b, c, d], [x, y]) => [min(a, x), min(b, y), max(c, x), max(d, y)], [9, 9, -9, -9]);
+    if (spans.size > 500) spans.clear();
+    spans.set(key, k = 2.2 / max(b[2] - b[0], b[3] - b[1]));
+  }
+  return { m: MOTIFS[name](seeded(seed), fine / k), to: p => p.map(([x, y]) => [x * k, y * k]) };
 }

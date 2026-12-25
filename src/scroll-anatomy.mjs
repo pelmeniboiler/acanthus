@@ -117,25 +117,30 @@ export const lineRadius = t => {
 
 // A hand's line through measured points: close steps along them, evened over `by` on the page, the ends kept.
 export function even(points, by, step = 0.006) {
-  const p = [points[0]];
-  for (let i = 1; i < points.length; i++) {
-    const [a, b] = [points[i - 1], points[i]], n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / step));
-    for (let j = 1; j <= n; j++) p.push([lerp(a[0], b[0], j / n), lerp(a[1], b[1], j / n)]);
+  let m = 1;
+  const steps = new Int32Array(points.length);
+  for (let i = 1; i < points.length; i++) m += steps[i] = max(1, ceil(hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]) / step));
+  const reach = ceil((by * 2.5) / step), last = m - 1, long = m + 2 * reach, xs = new Float64Array(long), ys = new Float64Array(long), wide = 2 * reach + 1, weigh = new Float64Array(wide);
+  xs[reach] = points[0][0]; ys[reach] = points[0][1];
+  for (let i = 1, at = reach; i < points.length; i++) {
+    const [ax, ay] = points[i - 1], [bx, by] = points[i], n = steps[i];
+    for (let j = 1; j <= n; j++) { at++; xs[at] = lerp(ax, bx, j / n); ys[at] = lerp(ay, by, j / n); }
   }
-  const reach = ceil((by * 2.5) / step), last = p.length - 1;
   // Past an end the line goes on as it came, turned about the end, which so stays where it is.
-  const long = last + 1 + 2 * reach, xs = new Float64Array(long), ys = new Float64Array(long), weigh = new Float64Array(2 * reach + 1);
+  for (let i = 1; i <= reach; i++) {
+    const a = reach + min(last, i), b = reach + max(0, last - i);
+    xs[reach - i] = 2 * xs[reach] - xs[a]; ys[reach - i] = 2 * ys[reach] - ys[a];
+    xs[reach + last + i] = 2 * xs[reach + last] - xs[b]; ys[reach + last + i] = 2 * ys[reach + last] - ys[b];
+  }
   let all = 0;
   for (let j = -reach; j <= reach; j++) all += weigh[j + reach] = exp(-0.5 * ((j * step) / by) ** 2);
-  for (let i = -reach; i <= last + reach; i++) {
-    const end = i < 0 ? p[0] : p[last], q = i < 0 ? p[min(last, -i)] : i > last ? p[max(0, 2 * last - i)] : p[i], past = i < 0 || i > last;
-    xs[i + reach] = past ? 2 * end[0] - q[0] : q[0]; ys[i + reach] = past ? 2 * end[1] - q[1] : q[1];
-  }
-  return p.map((_, i) => {
+  const out = new Array(m);
+  for (let i = 0; i < m; i++) {
     let x = 0, y = 0;
-    for (let j = 0; j < weigh.length; j++) { x += xs[i + j] * weigh[j]; y += ys[i + j] * weigh[j]; }
-    return [x / all, y / all];
-  });
+    for (let j = 0; j < wide; j++) { x += xs[i + j] * weigh[j]; y += ys[i + j] * weigh[j]; }
+    out[i] = [x / all, y / all];
+  }
+  return out;
 }
 
 // Through every point, turning evenly at each (Catmull and Rom, by the distance between them).
@@ -283,32 +288,35 @@ const CURL = [flat(574, 0), [-0.088, -0.107], [-0.05, -0.098], [-0.021, -0.072]]
 // unit is the circle's radius in pos's terms, centre is the line, [x, y, half width]; ink the cuts
 // and thorns, hair the veins, as outlines. first is the cut the tail ends at: 0 has every leaf, 1 and 2 a shorter tail.
 // detail is how heavy the veins are, and how few: 1 as on the sheet, 2 twice as thick and every other one, 0 none.
+// only: 'hair' for the veins alone, to be cut at another weight in a scroll that is there already.
 // leaves is how they are shared out, from share(); without it they are as on the sheet.
-export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 0, leaves = SHEET(first) }) {
+export function engraveScroll({ pos, unit = 1, detail = 1, tail = -100, first = 0, leaves = SHEET(first), only = null }) {
   const out = ([x, y]) => pos(atan2(y, x) / DEG, hypot(x, y)), lane = pts => { // close steps in the lane, so that a long run bends with it
     const bend = roundish(pts), n = (pts.length - 1) * 12;
     return Array.from({ length: n + 1 }, (_, i) => flat(...bend(i / 12)));
   };
-  const centre = [], ink = [], hair = [], veins = [];
-  for (let i = 0; i <= 900; i++) { const t = lerp(tail, LINE_END - 5, i / 900); centre.push([...pos(t, lineRadius(t)), unit * lerp(0.0235, 0.018, clamp(t / 500, 0, 1)) * lerp(1, 0.4, clamp((t - LINE_END + 30) / 25, 0, 1))]); }
+  const centre = [], ink = [], hair = [], veins = [], tips = [], edges = [], { veins: strands } = EYE;
+  const body = () => {
+    for (let i = 0; i <= 900; i++) { const t = lerp(tail, LINE_END - 5, i / 900); centre.push([...pos(t, lineRadius(t)), unit * lerp(0.0235, 0.018, clamp(t / 500, 0, 1)) * lerp(1, 0.4, clamp((t - LINE_END + 30) / 25, 0, 1))]); }
 
-  const cuts = leaves.cuts.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
-  cuts.forEach((c, i) => { if (i > 0 || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
-  const { far, ball, near, veins: strands } = EYE;
-  const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(curve([...CURL, ...ball.slice(4).filter((_, i) => i % 2 === 0 || i > 5).map(page)]), 0.014), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
-  ink.push([...eye.far, ...eye.ball, ...eye.near.slice().reverse()].map(out));
-  cuts.push(eye);
-  const thorns = leaves.thorns.flat().map(([lobe, under]) => ({ lobe: drawn(even(lane(lobe), 0.016), 0.014, 0.006), under: drawn(even(lane(under), 0.016), 0.014, 0.006), foot: Array.from({ length: 9 }, (_, i) => flat(lerp(under.at(-1)[0], lobe[0][0], i / 8), 1)) }));
-  for (const { lobe, under, foot } of thorns) ink.push([...lobe, ...under, ...foot].map(out)); // its foot follows the coil
-  // Every lobe ends round: from the leaf's near edge to the first thorn, thorn to thorn, and the last to the far edge.
-  const tips = [];
-  let from = 0;
-  leaves.thorns.forEach((claws, i) => {
-    const mine = thorns.slice(from, from += claws.length), about = claws.flat(2).concat(leaves.cuts[i].near).at(-1)[0];
-    const sides = [unrolled(cuts[i].near, about), ...mine.flatMap(c => [unrolled(c.lobe, about), unrolled(c.under, about)]), unrolled(cuts[i + 1].far.slice(0, Math.ceil(cuts[i + 1].far.length * (i + 1 < leaves.cuts.length ? 1 : 0.97))), about - 30)];
-    for (let k = 0; k < sides.length; k += 2) tips.push(tip(sides[k], sides[k + 1], i + 1 === leaves.cuts.length && k + 2 === sides.length ? 0.2 : 0.3).map(out));
-  });
-  const edges = [...cuts.flatMap(c => [c.far, c.near]), ...thorns.flatMap(t => [t.lobe, t.under])];
+    const cuts = leaves.cuts.map(c => ({ far: drawn(even(lane(c.far), 0.03), 0.045, 0.016), near: drawn(even(lane(c.near), 0.028), 0.036, 0.014) }));
+    cuts.forEach((c, i) => { if (i > 0 || tail <= -100) ink.push([...c.far, ...c.near.slice().reverse()].map(out)); });
+    const { far, ball, near } = EYE;
+    const eye = { far: drawn(smoothly([...far.lane.map(p => flat(...p)), ...far.page.map(page)]), 0.024, 0.004), ball: even(curve([...CURL, ...ball.slice(4).filter((_, i) => i % 2 === 0 || i > 5).map(page)]), 0.014), near: drawn(smoothly([...near.lane.map(p => flat(...p)), ...near.page.map(page)]), 0.024, 0.004) };
+    ink.push([...eye.far, ...eye.ball, ...eye.near.slice().reverse()].map(out));
+    cuts.push(eye);
+    const thorns = leaves.thorns.flat().map(([lobe, under]) => ({ lobe: drawn(even(lane(lobe), 0.016), 0.014, 0.006), under: drawn(even(lane(under), 0.016), 0.014, 0.006), foot: Array.from({ length: 9 }, (_, i) => flat(lerp(under.at(-1)[0], lobe[0][0], i / 8), 1)) }));
+    for (const { lobe, under, foot } of thorns) ink.push([...lobe, ...under, ...foot].map(out)); // its foot follows the coil
+    // Every lobe ends round: from the leaf's near edge to the first thorn, thorn to thorn, and the last to the far edge.
+    let from = 0;
+    leaves.thorns.forEach((claws, i) => {
+      const mine = thorns.slice(from, from += claws.length), about = claws.flat(2).concat(leaves.cuts[i].near).at(-1)[0];
+      const sides = [unrolled(cuts[i].near, about), ...mine.flatMap(c => [unrolled(c.lobe, about), unrolled(c.under, about)]), unrolled(cuts[i + 1].far.slice(0, Math.ceil(cuts[i + 1].far.length * (i + 1 < leaves.cuts.length ? 1 : 0.97))), about - 30)];
+      for (let k = 0; k < sides.length; k += 2) tips.push(tip(sides[k], sides[k + 1], i + 1 === leaves.cuts.length && k + 2 === sides.length ? 0.2 : 0.3).map(out));
+    });
+    edges.push(...cuts.flatMap(c => [c.far, c.near]), ...thorns.flatMap(t => [t.lobe, t.under]));
+  };
+  if (only !== 'hair') body();
   if (!detail) return { centre, ink, tips, hair, veins, edges };
 
   // [points], half width: thick where it comes out of the dark, and fading into the light.
