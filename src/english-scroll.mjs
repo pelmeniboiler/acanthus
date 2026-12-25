@@ -1441,6 +1441,9 @@ function composed(input, options) {
     return !forms.some(o => { const p = own(o), [e, g, h, l] = p.box, root = kin.has(o); if (root && o === f.parent && !f.lead) return false; if (root && !f.lead) return f.body.some(([x, y]) => hypot(x - f.foot[0], y - f.foot[1]) > size * 0.05 && p.has(x, y)) || o.body.some(([x, y]) => hypot(x - o.foot[0], y - o.foot[1]) > size * 0.05 && has(x, y)); if (root) return f.body.some(([x, y]) => hypot(x - f.foot[0], y - f.foot[1]) > size * 0.14 && p.has(x, y)); // it may lie on its own root by its foot
       return a < h + far && c > e - far && b < l + far && d > g - far && (f.body.some(([x, y]) => x > e - far && x < h + far && y > g - far && y < l + far && (p.has(x, y) || edgeDistance(p.near(x, y), x, y) < far)) || o.body.some(([x, y]) => x > a && x < c && y > b && y < d && has(x, y))); });
   };
+  // What sprang from the line still must, once it is moved to where the line really runs.
+  const afar = (find, [x, y]) => edgeDistance(find(x, y), x, y), first = locator(out.plan.edges, breadth / 40), astray = max(margin * 1.5, size * 0.12);
+  const rooted = (f, g) => f.parent || f.alone || afar(near, g.foot) < astray || afar(first, f.foot) >= astray;
   // Where the parts are not quite the same nothing is bent to fit: each form is turned and sized as its place asks, and whatever springs from it goes with it.
   // A great scroll is made as much smaller as it needs, on every side alike. What still has no room is left out, and the gaps are filled afterwards as they come.
   for (const [i, f] of out.forms.entries()) {
@@ -1459,7 +1462,7 @@ function composed(input, options) {
     const tries = f.lead ? [...Array.from({ length: 18 }, (_, k) => [0, 0.05, -0.05, 0.1, -0.1, 0.15, -0.15].map(lean => [0.98 ** k, 'foot', lean])).flat(), ...(f.parent ? [] : Array.from({ length: 18 }, (_, k) => [0.98 ** k, 'eye', 0]))] : [[1, 'foot']];
     let done = null;
     if (!crooked) done = sides.map(way => one(way, 1));
-    else if (!f.lead) done = sides.map(way => one(way, 1)).reduce((had, g) => [...had, g && (g.eye || ((g.kind !== 'scroll' || g.r > smallest) && clear(g, gap * 0.42, new Set([g.parent, ...forms.filter(o => o.parent && o.parent === g.parent && !o.lead)])))) && apart([...had.filter(Boolean), g]) ? g : null], []);
+    else if (!f.lead) done = sides.map(way => one(way, 1)).reduce((had, g) => [...had, g && (g.eye || ((g.kind !== 'scroll' || g.r > smallest) && rooted(f, g) && clear(g, gap * 0.42, new Set([g.parent, ...forms.filter(o => o.parent && o.parent === g.parent && !o.lead)])))) && apart([...had.filter(Boolean), g]) ? g : null], []);
     else {
       for (const [k, by, lean] of tries) { const all = sides.map(way => one(way, k, by, lean)); if (all.every(g => g && fits(g)) && apart(all)) { done = all; break; } }
       // Too crooked for what is the same on every side: then each part is drawn as suits it, or, where it was asked for, each side is as large as it can be.
