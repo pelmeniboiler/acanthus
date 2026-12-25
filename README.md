@@ -8,9 +8,6 @@ engravers' scroll.
 | ![A circle](docs/circle.svg) | ![A star](docs/star.svg) | ![A heart with a vine border](docs/heart.svg) | ![A triangle with a hole near each corner](docs/holes.svg) |
 | --- | --- | --- | --- |
 
-It reads the shape first. A heart gets two great spirals, one mirroring the other; a triangle or a star turns about its
-middle; holes become the eyes of scrolls or the hearts of flowers. Smaller scrolls spring from the backs of larger ones,
-and leaves fill what is left. Every spiral keeps to its curve: if one won't fit, something else goes there.
 
 ## Use it
 
@@ -71,4 +68,4 @@ publishes a release.
 ## License
 
 [MIT](LICENSE). The fonts in `test/fonts/` and Frank Ruhl in `demo/theme/` are under the SIL Open Font License, and
-Selyodka is CC0. `test/shzh.svg` is pelmeniboiler's own mark, here only to test with, and isn't under the MIT license.
+Selyodka is CC0.
