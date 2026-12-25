@@ -1,8 +1,8 @@
+#!/usr/bin/env node
 // Fills a shape with scroll from the command line. What the options mean is told in english-scroll.mjs.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { scrollwork } from './english-scroll.mjs';
-import { readSvg } from './svg-shape.mjs';
+import { scrollwork } from '../src/english-scroll.mjs';
+import { readSvg } from '../src/svg-shape.mjs';
 
 const files = [], options = {};
 for (let i = 2; i < process.argv.length; i++) {
@@ -19,10 +19,11 @@ for (let i = 2; i < process.argv.length; i++) {
   else options[name] = /^(size|detail|arms|seed|margin|limit|halo|unround)$/.test(name) ? Number(value) : value;
 }
 if (files.length !== 2) {
-  console.error('node build/scroll-cli.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--composed yes] [--symmetry any|turn|mirror|none] [--bloom yes|no] [--border vine|laurel|rope|wave|braid|leaves|beads|teeth] [--arms 7] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,...|none] [--style american] [--border leaves|beads|teeth] [--holes plain|feathers] [--text "words" --font font.ttf]');
+  console.error('acanthus shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--composed yes] [--symmetry any|turn|mirror|none] [--bloom yes|no] [--border vine|laurel|rope|wave|braid|leaves|beads|teeth] [--arms 7] [--ink "#000"] [--paper "#fff"] [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,...|none] [--style american] [--border leaves|beads|teeth] [--holes plain|feathers] [--text "words" --font font.ttf]');
   process.exit(1);
 }
-if (options.text) options.inner = (await import('./text-path.mjs')).textPath(options.text, options.font ?? fileURLToPath(new URL('../styles/fonts/FrankRuhl.ttf', import.meta.url)));
+if (options.text && !options.font) { console.error('--text needs a font: --font some.ttf'); process.exit(1); }
+if (options.text) options.inner = (await import('../src/text-path.mjs')).textPath(options.text, options.font);
 const shape = readFileSync(files[0], 'utf8'), { svg, stats } = scrollwork(/\.svg$/i.test(files[0]) ? readSvg(shape) : JSON.parse(shape), options);
 writeFileSync(files[1], svg);
 console.log(stats);

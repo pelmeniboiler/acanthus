@@ -1,7 +1,7 @@
-// One English scroll (build/scroll-anatomy.mjs): what a graver never does.
+// One English scroll (src/scroll-anatomy.mjs): what a graver never does.
 // node test/scroll-anatomy.test.mjs
 import assert from 'node:assert/strict';
-import { engraveScroll, lineRadius, share, FEET, FEWEST } from '../build/scroll-anatomy.mjs';
+import { engraveScroll, lineRadius, share, FEET, FEWEST } from '../src/scroll-anatomy.mjs';
 
 const pos = (t, r) => [r * Math.cos((t * Math.PI) / 180), r * Math.sin((t * Math.PI) / 180)];
 // Where two lines cross, or null.

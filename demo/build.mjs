@@ -1,11 +1,12 @@
-// The live demo: a window dragged through a panel of scroll, the scroll making way for it (live() in english-scroll.mjs).
-// node build/scroll-demo.mjs out.html [draw|article|automaton]   makes it one page, with everything it needs in it; draw is another demo,
-// where a shape is drawn by hand and filled, article is a page of text with scroll for its border and
-// its ornaments, and automaton is scroll that grows by itself, cell by cell (scroll-automaton.mjs).
-// Her heading font comes with the built site, so npm run build comes first.
+// The demos, each one page with everything it needs in it: npm run demo writes them all to demo/out/.
+// window     a window dragged through a panel of scroll, the scroll making way for it (live() in src/english-scroll.mjs)
+// draw       a shape drawn by hand, or read from an SVG or DXF, filled, and saved as SVG, DXF or STL
+// article    a page of text with scroll for its border and its ornaments
+// automaton  scroll that grows by itself, cell by cell (src/scroll-automaton.mjs)
+// node demo/build.mjs draw   makes one of them.
 import { build } from 'esbuild';
 import { openSync } from 'fontkit';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = f => fileURLToPath(new URL(f, import.meta.url));
@@ -38,15 +39,19 @@ const worker = `
     const t = performance.now(), { gone, pieces, outlines } = d.set === set ? engine.around(d.ring) : { gone: [], pieces: [], outlines: [] };
     postMessage({ set: d.set, n: d.n, gone, pieces, outlines, ms: performance.now() - t });
   };`;
-const { outputFiles: [{ text }] } = await build({ stdin: { contents: process.argv[3] === 'automaton' ? `export * from './scroll-automaton.mjs';` : worker, resolveDir: here('.') }, bundle: true, format: 'iife', globalName: 'automaton', target: 'es2022', write: false });
-const css = readFileSync(here('../styles/pelmeni2025.css'), 'utf8'), cursors = ['default', 'pointer', 'grab', 'grabbing', 'progress', 'crosshair', 'not-allowed', 'text'].map(n => css.match(new RegExp(`--cur-${n}: [^\\n]*?(?=;\\s*\\n)`))?.[0]).filter(Boolean).join('; ');
-const font = `data:font/woff2;base64,${readFileSync(here('../styles/fonts/slices/FrankRuhl-latin.woff2')).toString('base64')}`;
-const heading = `data:font/woff2;base64,${readFileSync(here('../_site/styles/fonts/Selyodka.woff2')).toString('base64')}`;
+const engine = async name => (await build({ stdin: { contents: name === 'automaton' ? `export * from './scroll-automaton.mjs';` : worker, resolveDir: here('../src') }, bundle: true, format: 'iife', globalName: 'automaton', target: 'es2022', write: false })).outputFiles[0].text;
+const cursors = readFileSync(here('theme/cursors.css'), 'utf8').trim();
+const font = `data:font/woff2;base64,${readFileSync(here('theme/FrankRuhl-latin.woff2')).toString('base64')}`;
+const heading = `data:font/woff2;base64,${readFileSync(here('theme/Selyodka.woff2')).toString('base64')}`;
 // The letter the article opens with, as an outline, at its heaviest: scroll is grown round it.
 const initial = () => {
-  const { path, bbox: b } = openSync(here('../styles/fonts/FrankRuhl.ttf')).getVariation({ wght: 900 }).glyphForCodePoint('L'.codePointAt(0)), k = 1 / Math.max(b.maxX - b.minX, b.maxY - b.minY);
+  const { path, bbox: b } = openSync(here('../test/fonts/FrankRuhl.ttf')).getVariation({ wght: 900 }).glyphForCodePoint('L'.codePointAt(0)), k = 1 / Math.max(b.maxX - b.minX, b.maxY - b.minY);
   return path.commands.map(({ command, args }) => ({ moveTo: 'M', lineTo: 'L', quadraticCurveTo: 'Q', bezierCurveTo: 'C', closePath: 'Z' })[command] + args.map((v, i) => +((i % 2 ? (b.maxY + b.minY) / 2 - v : v - (b.maxX + b.minX) / 2) * k).toFixed(4)).join(' ')).join('');
 };
-const page = readFileSync(here({ draw: 'scroll-draw.html', article: 'scroll-article.html', automaton: 'scroll-automaton.html' }[process.argv[3]] ?? 'scroll-demo.html'), 'utf8').replace('HEADING', () => heading).replace('INITIAL', initial).replace('FONT', () => font).replace('CURSORS', () => cursors + ';').replace('ENGINE', () => text.replace(/<\/script/g, '<\\/script'));
-writeFileSync(process.argv[2], page);
-console.log(`${(page.length / 1024).toFixed(0)} KB, ${cursors.split('--cur-').length - 1} cursors`);
+mkdirSync(here('out'), { recursive: true });
+for (const name of process.argv.length > 2 ? process.argv.slice(2) : ['window', 'draw', 'article', 'automaton']) {
+  const text = await engine(name);
+  const page = readFileSync(here(`${name}.html`), 'utf8').replace('HEADING', () => heading).replace('INITIAL', initial).replace('FONT', () => font).replace('CURSORS', () => cursors).replace('ENGINE', () => text.replace(/<\/script/g, '<\\/script'));
+  writeFileSync(here(`out/${name}.html`), page);
+  console.log(`demo/out/${name}.html, ${(page.length / 1024).toFixed(0)} KB`);
+}

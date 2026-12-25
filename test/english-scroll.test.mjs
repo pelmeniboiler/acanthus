@@ -1,14 +1,14 @@
-// The English scroll router (build/english-scroll.mjs) on shapes chosen to be awkward, and on random ones.
+// The English scroll router (src/english-scroll.mjs) on shapes chosen to be awkward, and on random ones.
 // node test/english-scroll.test.mjs
 import assert from 'node:assert/strict';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { wings } from '../build/scroll-wings.mjs';
-import { englishScroll, inside, STYLES } from '../build/english-scroll.mjs';
-import { textPath } from '../build/text-path.mjs';
-import { readPath, readSvg, signedArea } from '../build/svg-shape.mjs';
-import { review, reviewAll } from '../build/scroll-review.mjs';
+import { wings } from '../src/scroll-wings.mjs';
+import { englishScroll, inside, STYLES } from '../src/english-scroll.mjs';
+import { textPath } from '../src/text-path.mjs';
+import { readPath, readSvg, signedArea } from '../src/svg-shape.mjs';
+import { review, reviewAll } from '../src/scroll-review.mjs';
 
 const random = seed => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const blob = (rnd, n, scale) => Array.from({ length: n }, (_, i) => {
@@ -33,7 +33,7 @@ function check(name, shape, options) {
 }
 
 const square = [[0, 0], [100, 0], [100, 100], [0, 100]];
-const mark = readFileSync(new URL('../logo/shzh.svg', import.meta.url), 'utf8'), O = 'M50 0A50 50 0 1 0 50 100 50 50 0 1 0 50 0zM50 12A38 38 0 1 1 50 88 38 38 0 1 1 50 12z';
+const mark = readFileSync(new URL('./shzh.svg', import.meta.url), 'utf8'), O = 'M50 0A50 50 0 1 0 50 100 50 50 0 1 0 50 0zM50 12A38 38 0 1 1 50 88 38 38 0 1 1 50 12z';
 const scaled = (k, dx = 0, dy = 0) => square.map(([x, y]) => [x * k + dx, y * k + dy]);
 // [name, shape, how much must be covered, options]: independent, so shared out between a few threads.
 const jobs = [
@@ -52,7 +52,7 @@ const jobs = [
   ['a ring inside, and scroll in that', scaled(3), 0.65, { inner: O, innerBox: [60, 60, 180], size: 26 }],
   ['inside a logo', readSvg(mark), 0.6, { size: 70 }],
   ['a sharp line round a logo', [[0, 0], [150, 0], [150, 100], [0, 100]], 0.6, { inner: mark, corners: 'sharp', unround: 15 }],
-  ['round words', [[0, 0], [200, 0], [200, 100], [0, 100]], 0.6, { inner: textPath('два\nслова', fileURLToPath(new URL('../styles/fonts/EBGaramond.ttf', import.meta.url))), corners: 'sharp' }],
+  ['round words', [[0, 0], [200, 0], [200, 100], [0, 100]], 0.6, { inner: textPath('два\nслова', fileURLToPath(new URL('./fonts/EBGaramond.ttf', import.meta.url))), corners: 'sharp' }],
   ['a coastline', [Array.from({ length: 4000 }, (_, i) => { const t = (i / 4000) * 2 * Math.PI; let r = 40; for (let k = 1; k < 10; k++) r += (9 / 2 ** (k * 0.75)) * Math.sin(2 ** k * t + k * k); return [r * Math.cos(t), r * Math.sin(t)]; })], 0.7, { size: 9 }],
   ['fur', [Array.from({ length: 300 }, (_, i) => { const a = (i / 300) * 2 * Math.PI, r = i % 2 ? 30 : 49; return [r * Math.cos(a), r * Math.sin(a)]; })], 0.45, { size: 9 }],
   ['screws and an opening', [scaled(1).map(([x, y]) => [x * 1.5, y]), round(75, 50, 22, 80), round(24, 24, 5, 40), round(126, 24, 4, 40), round(24, 76, 3, 30), [[118, 70], [130, 70], [130, 82], [118, 82]], round(104, 86, 2, 20)], 0.6, { size: 18, eyes: 4 }],
@@ -94,7 +94,7 @@ if (isMainThread) {
   // A square's line is a square, if sharp; and words the font hasn't the letters for are refused.
   const boxed = englishScroll(square, { inner: [scaled(0.4, 30, 30)], corners: 'sharp', halo: 2 }).plan.rings[1];
   for (const x of [28, 72]) for (const y of [28, 72]) assert.ok(boxed.some(p => Math.hypot(p[0] - x, p[1] - y) < 0.1), `no sharp corner at ${x}, ${y}`);
-  assert.throws(() => textPath('漢字', fileURLToPath(new URL('../styles/fonts/FrankRuhl.ttf', import.meta.url))), /not every letter/);
+  assert.throws(() => textPath('漢字', fileURLToPath(new URL('./fonts/FrankRuhl.ttf', import.meta.url))), /not every letter/);
   assert.throws(() => englishScroll(square, { motifs: ['dragon'] }), /no motif/);
   assert.deepEqual(readPath('M1 1h2v2H1zm5 5l1 0 0 1z').map(r => r.length), [4, 3]);
   assert.ok(Math.abs(Math.abs(signedArea(readPath('M0 0a5 5 0 1 0 10 0a5 5 0 1 0-10 0z', 1e-3)[0])) - 25 * Math.PI) < 0.05, 'an arc is not round');

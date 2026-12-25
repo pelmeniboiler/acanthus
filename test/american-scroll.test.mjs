@@ -1,9 +1,9 @@
-// American scroll (build/english-scroll.mjs, style: 'american'), and the motifs and borders that came with it.
+// American scroll (src/english-scroll.mjs, style: 'american'), and the motifs and borders that came with it.
 import assert from 'node:assert/strict';
-import { live, scrollwork, englishScroll, inside, edgeDistance, STYLES } from '../build/english-scroll.mjs';
-import { american } from '../build/scroll-american.mjs';
-import { BORDERS } from '../build/scroll-fitted.mjs';
-import { review, SHAPES } from '../build/scroll-review.mjs';
+import { live, scrollwork, englishScroll, inside, edgeDistance, STYLES } from '../src/english-scroll.mjs';
+import { american } from '../src/scroll-american.mjs';
+import { BORDERS } from '../src/scroll-fitted.mjs';
+import { review, SHAPES } from '../src/scroll-review.mjs';
 
 const { PI, cos, sin, hypot } = Math;
 const round = (x, y, r, n) => Array.from({ length: n }, (_, i) => [x + r * cos((i / n) * 2 * PI), y + r * sin((i / n) * 2 * PI)]);

@@ -16,7 +16,7 @@
 //   4. ground   nothing is drawn smaller than the detail, so what is left then is bare ground, and it stays bare.
 //
 // import { englishScroll } from './english-scroll.mjs';  englishScroll(rings, options) → { svg, routes, stats, forms, plan }
-// node build/scroll-cli.mjs shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"]
+// acanthus shape.json out.svg [--size 40] [--detail 1] [--seed 1] [--ink "#000"] [--paper "#fff"]
 //      [--inner logo.svg] [--inner-box x,y,width] [--halo 6] [--corners sharp] [--unround 13] [--motifs curl,bud,...|none] [--style american] [--border leaves|beads|teeth|vine|laurel|rope|wave|braid]
 //      [--text "words" --font font.ttf] [--holes plain|feathers] [--composed yes] [--symmetry any|turn|mirror|none] [--bloom yes] [--arms 7] [--border-width 8]
 // shape.json can be an SVG instead, to fill a logo with scroll.
@@ -367,7 +367,7 @@ function along(pts, step) {
   return out;
 }
 
-// The motifs that spring from a back, and one that stands by itself, drawn only when it is asked for: Wendy will draw how it
+// The motifs that spring from a back, and one that stands by itself, drawn only when it is asked for: pelmeniboiler will draw how it
 // should look (December 2026).
 export const MOTIF_NAMES = [...SPRUNG, 'star', 'palmette', 'bloom', 'check', 'wings'];
 

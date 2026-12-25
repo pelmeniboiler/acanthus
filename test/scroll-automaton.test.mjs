@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { sheet, plant, prune, step, plates, forms, RULE } from '../build/scroll-automaton.mjs';
+import { sheet, plant, prune, step, plates, forms, RULE } from '../src/scroll-automaton.mjs';
 
 const W = 80, H = 50, edge = (x, y) => Math.min(x, y, W - 1 - x, H - 1 - y) + 0.5, eyes = s => [...s.size].flatMap((r, i) => (r ? [{ i, r, x: i % W, y: Math.floor(i / W) }] : []));
 const grown = (steps, seed = 1, options) => { const s = sheet(W, H, edge, seed); assert.ok(plant(s, 40, 25)); for (let i = 0; i < steps; i++) step(s, options); return s; };

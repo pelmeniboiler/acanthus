@@ -1,8 +1,8 @@
-// Scroll read from and written to other programs' files (build/scroll-files.mjs): sizes to the hundredth of a millimetre.
+// Scroll read from and written to other programs' files (src/scroll-files.mjs): sizes to the hundredth of a millimetre.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scrollwork } from '../build/english-scroll.mjs';
-import { readDrawing, flatten, writeSvg, writeDxf, writeStl, reliefOf, zipped } from '../build/scroll-files.mjs';
+import { scrollwork } from '../src/english-scroll.mjs';
+import { readDrawing, flatten, writeSvg, writeDxf, writeStl, reliefOf, zipped } from '../src/scroll-files.mjs';
 
 const { PI, abs, min, max, cos, sin } = Math;
 const box = rings => { const p = rings.flat(); return [0, 1].map(k => p.reduce((a, q) => max(a, q[k]), -Infinity) - p.reduce((a, q) => min(a, q[k]), Infinity)); };

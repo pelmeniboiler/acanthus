@@ -1,11 +1,11 @@
-// A shape read before it is filled: its axis found, and a design composed on it (build/scroll-plan.mjs, composed in
-// build/english-scroll.mjs).
+// A shape read before it is filled: its axis found, and a design composed on it (src/scroll-plan.mjs, composed in
+// src/english-scroll.mjs).
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { axisOf, turnsOf } from '../build/scroll-plan.mjs';
-import { scrollwork, deformed, TRUE } from '../build/english-scroll.mjs';
-import { cut } from '../build/scroll-cut.mjs';
-import { review, SHAPES } from '../build/scroll-review.mjs';
+import { axisOf, turnsOf } from '../src/scroll-plan.mjs';
+import { scrollwork, deformed, TRUE } from '../src/english-scroll.mjs';
+import { cut } from '../src/scroll-cut.mjs';
+import { review, SHAPES } from '../src/scroll-review.mjs';
 
 const { sin, cos, PI, abs, hypot } = Math;
 const heart = (off = 0, turn = 0) => Array.from({ length: 120 }, (_, i) => { const a = (i / 60) * PI, x = 430 * sin(a) ** 3 + off * sin(2 * a + 1), y = (-430 * (13 * cos(a) - 5 * cos(2 * a) - 2 * cos(3 * a) - cos(4 * a))) / 17 + off * sin(3 * a); return [500 + x * cos(turn) - y * sin(turn), 500 + x * sin(turn) + y * cos(turn)]; });

@@ -1,4 +1,4 @@
-// Borders that scrolls can break through (build/english-scroll.mjs, border). A band runs inside the shape's outline, and wherever
+// Borders that scrolls can break through (src/english-scroll.mjs, border). A band runs inside the shape's outline, and wherever
 // a scroll has crossed it already, it stops short and begins again on the other side, always with whole units and a bud at each end.
 //
 //   vine    a stem that winds from side to side, a shoot coiling into every bend, in a flower, a berry or a leaf by turns

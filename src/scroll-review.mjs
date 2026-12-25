@@ -1,4 +1,4 @@
-// A review of filled shapes (build/english-scroll.mjs), for making the scroll better a step at a time.
+// A review of filled shapes (src/english-scroll.mjs), for making the scroll better a step at a time.
 //
 //   npm run scroll:review            fills a few awkward shapes, draws them on a sheet, says what is wrong and where
 //   npm run scroll:review -- --keep  the same, and makes this the score to beat (test/scroll-review.json)
@@ -98,7 +98,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   console.log(total, '\nto beat:', JSON.parse(readFileSync(kept, 'utf8')));
   for (const n of notes.slice(0, 20)) console.log(' ', n);
   if (process.argv.includes('--keep')) writeFileSync(kept, JSON.stringify(total, null, 2) + '\n');
-  const { chromium } = (await import('node:module')).createRequire('/opt/')('playwright');
+  const { chromium } = await import('playwright');
   const browser = await chromium.launch(), page = await browser.newPage({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: 2 });
   await page.setContent('<style>body{margin:0;background:#fff}svg{height:auto;margin:8px}</style>' + Object.values(pictures).map((s, i) => s.replace(/width="[^"]+" height="[^"]+"/, `width="${[640, 480, 480, 480, 960][i]}"`)).join(''));
   const file = fileURLToPath(new URL('../.cache/scroll-review.png', import.meta.url));
