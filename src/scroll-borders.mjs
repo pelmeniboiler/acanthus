@@ -11,7 +11,8 @@
 // inside), both in widths of the band, and the strip is then bent along the shape.
 import { stroke } from './scroll-fitted.mjs';
 
-const { PI, sin, cos, tan, min, max, hypot, ceil, floor, round, abs, atan2, sqrt } = Math;
+const { PI, sin, cos, tan, min, max, ceil, floor, round, abs, atan2, sqrt } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 const lerp = (a, b, t) => a + (b - a) * t, many = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n));
 export const LACES = ['vine', 'laurel', 'rope', 'wave', 'braid'];
 

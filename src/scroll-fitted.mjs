@@ -8,7 +8,8 @@
 //   borders   leaves, beads, teeth: one after another along a band, a whole number of them from corner to corner
 import { curve } from './scroll-anatomy.mjs';
 
-const { PI, sin, cos, min, max, hypot, floor, ceil, round, abs, atan2 } = Math;
+const { PI, sin, cos, min, max, floor, ceil, round, abs, atan2 } = Math;
+const hypot = (a, b) => Math.sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 const lerp = (a, b, k) => a + (b - a) * k;
 const many = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n, i));
 const ring = (c, r, n = 36) => many(n - 1, (_, i) => [c[0] + r * cos((i / n) * 2 * PI), c[1] + r * sin((i / n) * 2 * PI)]);

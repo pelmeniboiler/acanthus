@@ -1,7 +1,8 @@
 // Outlines from an SVG, as rings of points, and the silhouette round a shape some way off: for setting a logo inside a
 // panel of scroll.
 
-const { PI, min, max, abs, sin, cos, hypot, sqrt, ceil, atan2 } = Math;
+const { PI, min, max, abs, sin, cos, sqrt, ceil, atan2 } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 
 // Every closed outline in path data, curves cut to within off.
 export function readPath(d, off = 0.05) {
@@ -92,6 +93,7 @@ export function silhouette(rings, filled, distance, away, step, room = away) {
   };
   for (let j = 0; j + 1 < tall; j++) for (let i = 0; i + 1 < wide; i++) {
     const a = v[j * wide + i] < 0, b = v[j * wide + i + 1] < 0, c = v[(j + 1) * wide + i + 1] < 0, d = v[(j + 1) * wide + i] < 0;
+    if (a === b && b === c && c === d) continue;
     // Going round the cell, in to out and out to in: joined so that the shape is always on the same hand.
     const cross = [[a, b, () => side(i, j, 0)], [b, c, () => side(i + 1, j, 1)], [c, d, () => side(i, j + 1, 0)], [d, a, () => side(i, j, 1)]].filter(([p, q]) => p !== q).map(([p, , f]) => [p, f()]);
     for (let k = 0; k < cross.length; k++) if (cross[k][0]) next.set(cross[k][1], cross[(k + 1) % cross.length][1]);

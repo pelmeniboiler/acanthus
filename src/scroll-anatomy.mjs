@@ -16,7 +16,8 @@
 //           root, under the leaf before, and at the coil; bare where the leaf swells into the light
 //   eye     the lane curls over in a little ball; the last cut goes up behind it and thins to a hook
 
-const { min, max, sin, cos, atan2, PI, sqrt, hypot, exp, ceil } = Math;
+const { min, max, sin, cos, atan2, PI, sqrt, exp, ceil } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 const lerp = (a, b, k) => a + (b - a) * k;
 const clamp = (x, a, b) => min(b, max(a, x));
 export const DEG = PI / 180;

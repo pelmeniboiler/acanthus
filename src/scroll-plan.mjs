@@ -1,7 +1,8 @@
 // Reading a shape before it is filled, as an engraver does: is it the same on both sides of a line, and of which?
 // What is made of that is in english-scroll.mjs (composed).
 
-const { PI, min, max, abs, cos, sin, hypot, sqrt } = Math;
+const { PI, min, max, abs, cos, sin, sqrt } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 
 const spread = (ring, many) => { // points evenly along a ring
   const n = ring.length, long = ring.map(([x, y], i) => hypot(ring[(i + 1) % n][0] - x, ring[(i + 1) % n][1] - y)), step = long.reduce((a, b) => a + b, 0) / many, out = [];
@@ -36,19 +37,36 @@ const agrees = (rings, put, breadth, most) => {
   }));
 };
 
+// How far, squared, the nearest of some points is from anywhere: they are sorted into blocks, and looked for outward from there.
+const nearestOf = (pts, breadth) => {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = min(x0, x); y0 = min(y0, y); x1 = max(x1, x); y1 = max(y1, y); }
+  const block = max(breadth / 20, (x1 - x0) / 60, (y1 - y0) / 60), wide = Math.floor((x1 - x0) / block) + 1, tall = Math.floor((y1 - y0) / block) + 1, blocks = Array.from({ length: wide * tall }, () => []);
+  for (const [x, y] of pts) blocks[Math.floor((y - y0) / block) * wide + Math.floor((x - x0) / block)].push(x, y);
+  return (u, v) => {
+    const i = Math.floor((u - x0) / block), j = Math.floor((v - y0) / block);
+    let least = Infinity;
+    for (let k = max(0, -i, -j, i - wide + 1, j - tall + 1); k < 2 || ((k - 1) * block) ** 2 <= least; k++) {
+      if (i - k < 0 && j - k < 0 && i + k >= wide && j + k >= tall && k > 1 && least < Infinity) break;
+      for (let q = max(0, j - k); q <= min(tall - 1, j + k); q++) for (let p = i - k, on = q === j - k || q === j + k ? 1 : 2 * k || 1; p <= i + k; p += on) if (p >= 0 && p < wide) {
+        const b = blocks[q * wide + p];
+        for (let n = 0; n < b.length; n += 2) { const d = (b[n] - u) ** 2 + (b[n + 1] - v) ** 2; if (d < least) least = d; }
+      }
+    }
+    return least;
+  };
+};
+
 // The line a shape is the same on both sides of: { c, angle, off }, a point on it, the way it runs and how far the two sides
 // differ, to the shape's breadth; or null, if there is none. A shape drawn by hand need only be nearly the same. Of
 // several lines as good, the most upright.
 export function axisOf(rings, most = 0.045) {
   const { c, area } = middle(rings), breadth = sqrt(area), pts = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)).map(([x, y]) => [x - c[0], y - c[1]]);
-  const differ = (angle, enough = Infinity) => {
+  const nearest = nearestOf(pts, breadth), differ = angle => {
     const co = cos(2 * angle), si = sin(2 * angle);
     let sum = 0;
     for (const [x, y] of pts) {
-      const u = x * co + y * si, v = x * si - y * co; let least = Infinity;
-      for (const [p, q] of pts) { const d = (p - u) ** 2 + (q - v) ** 2; if (d < least) least = d; }
-      sum += sqrt(least);
-      if (sum > enough) return Infinity;
+      sum += sqrt(nearest(x * co + y * si, x * si - y * co));
     }
     return sum / pts.length / breadth;
   };
@@ -86,8 +104,9 @@ export function turnsOf(rings, { most = 0.03, highest = 6, stretch = 1.2, arms =
   const { c, area } = middle(rings), breadth = sqrt(area), all = rings.flatMap(r => spread(r, rings.length > 1 ? 120 : 200)), hard = rings.flat().length < 40 ? rings.flat() : [];
   const differ = (n, [a, b, d, e], o) => {
     const det = a * e - b * d, pts = [...all, ...hard].map(([x, y]) => [(e * (x - o[0]) - b * (y - o[1])) / det, (a * (y - o[1]) - d * (x - o[0])) / det]), co = cos((2 * PI) / n), si = sin((2 * PI) / n);
+    const nearest = nearestOf(pts, breadth);
     let sum = 0;
-    for (const [x, y] of pts) { const u = x * co - y * si, v = x * si + y * co; let least = Infinity; for (const [p, q] of pts) { const k = (p - u) ** 2 + (q - v) ** 2; if (k < least) least = k; } sum += sqrt(least); }
+    for (const [x, y] of pts) sum += sqrt(nearest(x * co - y * si, x * si + y * co));
     return sum / pts.length / breadth;
   };
   const same = [1, 0, 0, 1], fair = (n, [a, b, d, e], o) => { // the same, ring by ring

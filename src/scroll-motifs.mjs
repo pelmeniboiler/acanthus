@@ -14,7 +14,8 @@
 import { curve, even } from './scroll-anatomy.mjs';
 import { GROWTHS } from './scroll-american.mjs';
 
-const { PI, sin, cos, min, max, hypot, sqrt, exp, abs, atan2 } = Math;
+const { PI, sin, cos, min, max, sqrt, exp, abs, atan2 } = Math;
+const hypot = (a, b) => sqrt(a * a + b * b); // Math.hypot minds numbers too large to square, and is many times slower
 const lerp = (a, b, k) => a + (b - a) * k;
 const many = (n, f) => Array.from({ length: n + 1 }, (_, i) => f(i / n, i));
 const ball = (x, y, r, n = 26) => many(n - 1, k => [x + r * cos(k * 2 * PI * ((n - 1) / n)), y + r * sin(k * 2 * PI * ((n - 1) / n))]);

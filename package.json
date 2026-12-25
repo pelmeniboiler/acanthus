@@ -1,6 +1,6 @@
 {
   "name": "acanthus",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "ACANTHUS (Automated Curve And Node Toolpath Handler for Undulating Scrolls): fills any shape with engravers' scroll.",
   "keywords": [
     "scrollwork",
