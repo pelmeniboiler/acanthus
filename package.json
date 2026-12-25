@@ -1,0 +1,32 @@
+{
+  "name": "acanthus",
+  "version": "0.1.0",
+  "description": "ACANTHUS (Automated Curve And Node Toolpath Handler for Undulating Scrolls): fills any shape with engravers' scroll.",
+  "keywords": ["scrollwork", "engraving", "ornament", "generative", "svg", "dxf", "stl", "cnc", "laser"],
+  "license": "MIT",
+  "type": "module",
+  "repository": "github:pelmeniboiler/acanthus",
+  "bin": { "acanthus": "bin/acanthus.mjs" },
+  "exports": {
+    ".": "./src/index.mjs",
+    "./files": "./src/scroll-files.mjs",
+    "./automaton": "./src/scroll-automaton.mjs",
+    "./text": "./src/text-path.mjs"
+  },
+  "files": ["src", "bin", "dist"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node build/dist.mjs",
+    "demo": "node demo/build.mjs",
+    "review": "node src/scroll-review.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "@kninnug/constrainautor": "4.1.0",
+    "clipper2-ts": "3.0.0",
+    "delaunator": "5.1.0",
+    "earcut": "3.3.0"
+  },
+  "optionalDependencies": { "fontkit": "^2.0.4" },
+  "devDependencies": { "esbuild": "0.28.2", "playwright": "^1.49.0" }
+}

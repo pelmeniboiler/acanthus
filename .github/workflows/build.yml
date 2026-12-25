@@ -1,0 +1,65 @@
+name: Test and release
+
+# A pull request: run the tests, and attach dist/ and the README's pictures to the run.
+# A push to main: the same, and if dist/ is not what was last released, commit it, tag a new version and publish it.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || 'main' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npm run demo
+      - uses: actions/upload-artifact@v4
+        with:
+          name: acanthus
+          path: |
+            dist/
+            docs/
+            demo/out/
+
+      - name: Commit, tag and release
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add dist docs
+          v=$(node -p "require('./package.json').version")
+          last=$(git tag -l 'v*' --sort=-v:refname | head -1)
+          # What an installed copy would get: the sources and dist/.
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null && git diff --cached --quiet "$last" -- dist src bin; then
+            git diff --cached --quiet || { git commit -m "README pictures rebuilt from ${GITHUB_SHA::7}"; git push origin HEAD:main; }
+            echo "Nothing new to release."; exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v$v" >/dev/null; then
+            v=$(node -e "const [a,b,c]=process.argv[1].split('.').map(Number); console.log([a,b,c+1].join('.'))" "${last#v}")
+          fi
+          npm version "$v" --no-git-tag-version --allow-same-version >/dev/null
+          git add package.json package-lock.json
+          git diff --cached --quiet || git commit -m "ACANTHUS $v: dist/ rebuilt from ${GITHUB_SHA::7}"
+          git tag "v$v"
+          git push origin HEAD:main "v$v"
+          gh release create "v$v" dist/* --title "ACANTHUS $v" --notes "Built from ${GITHUB_SHA::7}. $(git log -1 --format=%s "$GITHUB_SHA")"
