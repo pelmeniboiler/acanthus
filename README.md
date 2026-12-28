@@ -1,6 +1,6 @@
 # ACANTHUS
 
-**Automated Curve And Node Toolpath Handler for Undulating Scrolls**: give it any shape, and it fills it with scroll.
+**Automated Curve And Node Toolpath Handler for Undulating Scrolls**
 
 ![A long panel of English scroll, two great spirals either side of a flower](docs/panel.svg)
 
